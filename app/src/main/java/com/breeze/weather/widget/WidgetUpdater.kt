@@ -82,9 +82,11 @@ object WidgetUpdater {
         var stale = false
         for ((id, kind) in widgets) {
             val config = sources.widgetStore.configOrDefault(id, kind)
-            val data = sources.load(id, config)
+            val data = if (kind.needsWeather) sources.load(id, config) else WidgetData(null, null, DataState.READY)
             val weather = data.weather
-            if (data.state != DataState.NO_LOCATION && (weather == null || System.currentTimeMillis() - weather.fetchedAt > staleAfter)) stale = true
+            if (kind.needsWeather && data.state != DataState.NO_LOCATION && (weather == null || System.currentTimeMillis() - weather.fetchedAt > staleAfter)) {
+                stale = true
+            }
             val sizes = WidgetSizes.from(manager.getAppWidgetOptions(id), kind)
             Log.d(TAG, "Drawing widget $id ($kind, ${data.state}) at $sizes")
             try {
@@ -132,7 +134,8 @@ object WidgetUpdater {
         val widgets = allWidgets(context)
         if (widgets.isEmpty()) return
         val sources = Sources(context)
-        val configs = widgets.map { (id, kind) -> id to sources.widgetStore.configOrDefault(id, kind) }
+        val weatherWidgets = widgets.filter { it.second.needsWeather }
+        val configs = weatherWidgets.map { (id, kind) -> id to sources.widgetStore.configOrDefault(id, kind) }
 
         if (configs.any { it.second.followsLocation } && canLocateInBackground(context)) {
             withTimeoutOrNull(45_000) { updateDeviceLocation(sources) }
