@@ -34,6 +34,13 @@
         <item name="android:textColor">@color/widget_rain_system</item>
     </style>
 
+    <style name="WidgetText.AccentLabel">
+        <item name="android:textColor">@color/widget_rain_system</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.08</item>
+    </style>
+
     <style name="WidgetShadow.Primary" parent="WidgetText.Primary">
         <item name="android:shadowColor">#B3000000</item>
         <item name="android:shadowRadius">5</item>
@@ -65,6 +72,12 @@
     </style>
 
     <style name="WidgetShadow.Rain" parent="WidgetText.Rain">
+        <item name="android:shadowColor">#B3000000</item>
+        <item name="android:shadowRadius">5</item>
+        <item name="android:shadowDy">1</item>
+    </style>
+
+    <style name="WidgetShadow.AccentLabel" parent="WidgetText.AccentLabel">
         <item name="android:shadowColor">#B3000000</item>
         <item name="android:shadowRadius">5</item>
         <item name="android:shadowDy">1</item>
