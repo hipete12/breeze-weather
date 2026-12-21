@@ -224,7 +224,7 @@ private fun buildIcon(spec: IconSpec, day: Boolean, p: IconPalette): ImageVector
             }
             IconKind.RAIN -> {
                 val scale = when {
-                    spec.freezing -> 0.65f
+                    spec.freezing -> 0.62f
                     spec.peek -> 0.82f
                     else -> 1f
                 }
@@ -385,9 +385,8 @@ private fun ImageVector.Builder.drop(cx: Float, cy: Float, color: Color) {
 }
 
 /**
- * Slanted rain streaks centred under the cloud at [cx]. They lie on equally spaced parallel lines;
- * each starts a little lower on its line (staggered), keeping the spacing even while looking less
- * mechanical.
+ * Slanted rain streaks centred under the cloud at [cx]. Every streak shares the same length,
+ * slant direction, and vertical height, spaced evenly across the width of the cloud.
  */
 private fun ImageVector.Builder.rainStreaks(
     n: Int,
@@ -403,11 +402,11 @@ private fun ImageVector.Builder.rainStreaks(
         n >= 4 -> 3.0f
         else -> 3.3f
     }
-    val lengths = listOf(3.5f, 2.9f, 3.7f, 3.0f, 3.4f).map { it * scale }
-    val drops = listOf(0f, 1.1f, 0.4f, 1.3f, 0.6f).map { it * scale }
+    val len = 3.9f * scale
     val slant = 0.38f // leftward run per unit of fall
+    val y = top + if (scale < 0.75f) 0.15f else 0.35f
     // Centre the streaks' midpoints (not their tops) under the cloud.
-    val firstX = cx - spacing * (n - 1) / 2 + 0.55f * scale
+    val firstX = cx - spacing * (n - 1) / 2f + (len * slant) / 2f
     val strokeW = when {
         compact && n >= 4 -> 1.35f
         compact -> 1.5f
@@ -416,9 +415,7 @@ private fun ImageVector.Builder.rainStreaks(
     }
     path(stroke = SolidColor(color), strokeLineWidth = strokeW, strokeLineCap = StrokeCap.Round) {
         repeat(n) { i ->
-            val len = lengths[i]
-            val y = top + drops[i]
-            val x = firstX + i * spacing - drops[i] * slant
+            val x = firstX + i * spacing
             moveTo(x, y)
             lineTo(x - len * slant, y + len)
         }
