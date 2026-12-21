@@ -204,8 +204,8 @@ private fun buildIcon(spec: IconSpec, day: Boolean, p: IconPalette): ImageVector
             if (day) {
                 sun(16.7f, 7.3f, 2.8f, rayFrom = 3.85f, rayTo = 4.65f, rayWidth = 1.3f, color = p.sun)
             } else {
-                // Bite from the upper left so the moon's bulk shows to the right of the cloud.
-                crescent(17.35f, 6.5f, 4.5f, biteX = -0.58f, color = p.moon)
+                // Match Clear Night and Partly Cloudy Night orientation (opening to top right).
+                crescent(17.5f, 6.6f, 4.4f, biteX = 0.55f, color = p.moon)
             }
         }
 
