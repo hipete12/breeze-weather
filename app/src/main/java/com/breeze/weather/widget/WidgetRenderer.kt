@@ -729,9 +729,10 @@ class WidgetRenderer(private val context: Context) {
         val fullWeekday = today.dayOfWeek.getDisplayName(DateTextStyle.FULL, Locale.getDefault()).uppercase(Locale.getDefault())
         val availWeekdayW = innerW - if (showDots) dotsWidthDp else 0f
         val weekdayFmt = if (labelMeasure.widthDp(fullWeekday, weekdayDp) * 1.12f <= availWeekdayW) "EEEE" else "EEE"
+        val accent = clockAccent(style)
         v.setCharSequence(R.id.clk_weekday, "setFormat12Hour", weekdayFmt)
         v.setCharSequence(R.id.clk_weekday, "setFormat24Hour", weekdayFmt)
-        clockText(v, R.id.clk_weekday, weekdayDp, style.rain, style)
+        clockText(v, R.id.clk_weekday, weekdayDp, accent, style)
         if (showDots) {
             v.setViewVisibility(R.id.clk_week_dots, View.VISIBLE)
             weekDotsIcon(v, R.id.clk_week_dots, dayIndex, dotDp, style, bitmaps)
@@ -765,16 +766,16 @@ class WidgetRenderer(private val context: Context) {
             ampmDp = (ampmDp * shrink).coerceAtLeast(8f)
         }
 
-        clockText(v, R.id.clk_hour, digitDp, style.primary, style)
-        clockText(v, R.id.clk_minute, digitDp, style.primary, style)
+        clockField(v, R.id.clk_hour, "hh", "HH", digitDp, style.primary, style)
+        clockField(v, R.id.clk_minute, "mm", "mm", digitDp, style.primary, style)
         if (use24h) {
             v.setViewVisibility(R.id.clk_ampm, View.GONE)
         } else {
             v.setViewVisibility(R.id.clk_ampm, View.VISIBLE)
-            clockText(v, R.id.clk_ampm, ampmDp, style.secondary, style)
+            clockField(v, R.id.clk_ampm, "a", "", ampmDp, style.secondary, style)
         }
-        clockText(v, R.id.clk_month, monthDp, style.secondary, style)
-        clockText(v, R.id.clk_day, dayDp, style.primary, style)
+        clockField(v, R.id.clk_month, "MMM", "MMM", monthDp, style.secondary, style)
+        clockField(v, R.id.clk_day, "d", "d", dayDp, style.primary, style)
 
         if (showRule) {
             val ruleH = ((monthDp + dayDp) * lineEm * 0.82f).coerceIn(18f, bodyH * 0.6f)
@@ -819,17 +820,15 @@ class WidgetRenderer(private val context: Context) {
         }
 
         val weekdayFmt = if (labelMeasure.widthDp(fullWeekday, weekdayDp) * 1.1f <= innerW * 0.45f) "EEEE" else "EEE"
-        v.setCharSequence(R.id.clk_weekday, "setFormat12Hour", weekdayFmt)
-        v.setCharSequence(R.id.clk_weekday, "setFormat24Hour", weekdayFmt)
-        clockText(v, R.id.clk_time, timeDp, style.primary, style)
+        clockField(v, R.id.clk_weekday, weekdayFmt, weekdayFmt, weekdayDp, clockAccent(style), style)
+        clockField(v, R.id.clk_time, "h:mm", "HH:mm", timeDp, style.primary, style)
         if (use24h) {
             v.setViewVisibility(R.id.clk_ampm, View.GONE)
         } else {
             v.setViewVisibility(R.id.clk_ampm, View.VISIBLE)
-            clockText(v, R.id.clk_ampm, ampmDp, style.secondary, style)
+            clockField(v, R.id.clk_ampm, "a", "", ampmDp, style.secondary, style)
         }
-        clockText(v, R.id.clk_weekday, weekdayDp, style.rain, style)
-        clockText(v, R.id.clk_date, dateDp, style.primary, style)
+        clockField(v, R.id.clk_date, "MMM d", "MMM d", dateDp, style.primary, style)
         if (showDots) {
             v.setViewVisibility(R.id.clk_week_dots, View.VISIBLE)
             weekDotsIcon(v, R.id.clk_week_dots, dayIndex, dotDp, style, bitmaps)
@@ -837,6 +836,15 @@ class WidgetRenderer(private val context: Context) {
             v.setViewVisibility(R.id.clk_week_dots, View.GONE)
         }
         return v
+    }
+
+    private fun clockAccent(style: Style): Int =
+        if (style.theme == WidgetTheme.SKY) 0xEBFFFFFF.toInt() else style.rain
+
+    private fun clockField(v: RemoteViews, id: Int, fmt12: String, fmt24: String, sizeDp: Float, color: Int, style: Style) {
+        v.setCharSequence(id, "setFormat12Hour", fmt12)
+        v.setCharSequence(id, "setFormat24Hour", fmt24)
+        clockText(v, id, sizeDp, color, style)
     }
 
     private fun clockText(v: RemoteViews, id: Int, sizeDp: Float, color: Int, style: Style) {
@@ -850,7 +858,7 @@ class WidgetRenderer(private val context: Context) {
             val dark = bitmaps.weekDots(dayIndex, dotDp, Color(0xFF9AD0FF), Color.White.copy(alpha = 0.45f), Color.White.copy(alpha = 0.18f))
             v.setIcon(id, "setImageIcon", Icon.createWithBitmap(light), Icon.createWithBitmap(dark))
         } else {
-            val active = Color(style.rain)
+            val active = Color(clockAccent(style))
             val past = if (style.lightText) Color.White.copy(alpha = 0.45f) else Color(0xFF1A1F2B).copy(alpha = 0.38f)
             val future = if (style.lightText) Color.White.copy(alpha = 0.18f) else Color(0xFF1A1F2B).copy(alpha = 0.14f)
             v.setImageViewBitmap(id, bitmaps.weekDots(dayIndex, dotDp, active, past, future))
