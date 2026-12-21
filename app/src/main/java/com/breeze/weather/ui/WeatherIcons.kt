@@ -115,10 +115,10 @@ data class IconPalette(
     val stormCloud: Pair<Color, Color>,
 ) {
     companion object {
-        /** For the app's dark and sky-coloured backgrounds: white clouds and a pale moon. */
+        /** For the app's dark and sky-coloured backgrounds: white clouds and a silver-blue moon. */
         val Sky = IconPalette(
             sun = Color(0xFFFFD54F),
-            moon = Color(0xFFE3E8F5),
+            moon = Color(0xFFBDD0F4),
             drop = Color(0xFF64B5F6),
             bolt = Color(0xFFFFCA28),
             ice = Color(0xFFE0F2FE),
@@ -166,7 +166,7 @@ private fun buildIcon(spec: IconSpec, day: Boolean, p: IconPalette): ImageVector
     ImageVector.Builder("Weather_${spec.kind}_${spec.peek}_${spec.count}_${spec.hail}_${spec.freezing}_$day", 24.dp, 24.dp, 24f, 24f).apply {
         if (spec.kind == IconKind.CLEAR) {
             if (day) sun(12f, 12f, 4.6f, rayFrom = 6.7f, rayTo = 9.0f, rayWidth = 1.8f, color = p.sun)
-            else crescent(12.2f, 11.8f, 9.4f, color = p.moon)
+            else crescent(12.2f, 11.9f, 8.8f, color = p.moon)
             return@apply
         }
 
@@ -197,7 +197,7 @@ private fun buildIcon(spec: IconSpec, day: Boolean, p: IconPalette): ImageVector
                 sun(16.7f, 7.3f, 2.8f, rayFrom = 3.85f, rayTo = 4.65f, rayWidth = 1.3f, color = p.sun)
             } else {
                 // Bite from the upper left so the moon's bulk shows to the right of the cloud.
-                crescent(17.3f, 6.8f, 4.6f, biteX = -0.55f, color = p.moon)
+                crescent(17.1f, 6.5f, 4.5f, biteX = -0.58f, color = p.moon)
             }
         }
 
@@ -216,8 +216,8 @@ private fun buildIcon(spec: IconSpec, day: Boolean, p: IconPalette): ImageVector
             }
             IconKind.RAIN -> {
                 val scale = when {
-                    spec.freezing -> 0.7f
-                    spec.peek -> 0.85f
+                    spec.freezing -> 0.65f
+                    spec.peek -> 0.82f
                     else -> 1f
                 }
                 rainStreaks(spec.count, cx, precipTop, p.drop, scale = scale, compact = spec.peek)
@@ -245,7 +245,7 @@ private fun ImageVector.Builder.partlyCloudy(day: Boolean, p: IconPalette) {
         val r = 3.2f
         sun(15.8f, 9.6f, r, rayFrom = r + 1.15f, rayTo = r + 2.25f, rayWidth = 1.4f, color = p.sun)
     } else {
-        crescent(16.7f, 8.8f, 5.1f, biteX = -0.55f, color = p.moon)
+        crescent(16.5f, 8.1f, 5.0f, biteX = -0.58f, color = p.moon)
     }
     cloud(
         left = left,
@@ -370,7 +370,7 @@ private fun ImageVector.Builder.rainStreaks(
         n >= 4 -> 3.0f
         else -> 3.3f
     }
-    val lengths = listOf(3.2f, 2.6f, 3.4f, 2.7f, 3.1f).map { it * scale }
+    val lengths = listOf(3.5f, 2.9f, 3.7f, 3.0f, 3.4f).map { it * scale }
     val drops = listOf(0f, 1.1f, 0.4f, 1.3f, 0.6f).map { it * scale }
     val slant = 0.38f // leftward run per unit of fall
     // Centre the streaks' midpoints (not their tops) under the cloud.
