@@ -1,7 +1,5 @@
 package com.breeze.weather.ui
 
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -20,9 +18,8 @@ import kotlin.math.sqrt
 
 /*
  * Breeze's weather icons, drawn in full colour from one shared cloud shape so the set reads as a
- * family: the cloud is the same size whether it's alone or has rain, snow or a bolt under it.
- * Partly cloudy is the deliberate exception, with a smaller cloud under the sun (and the stock
- * moon-and-cloud glyph at night). Draw them with [WeatherIcon], which picks the right tint.
+ * family and every icon sits inside the same ~20 × 20 optical frame of the 24 × 24 viewport.
+ * Draw them with [WeatherIcon], which picks the right tint.
  */
 
 /** What an icon shows. */
@@ -76,14 +73,13 @@ fun WeatherIcon(code: Int, isDay: Boolean, modifier: Modifier = Modifier, conten
     Icon(weatherIcon(code, isDay), contentDescription = contentDescription, tint = weatherIconTint(code, isDay), modifier = modifier)
 }
 
-private fun isPartlyCloudyNight(code: Int, isDay: Boolean) = !isDay && iconSpec(code) == IconSpec(IconKind.CLOUD, peek = true)
-
 /**
- * The tint to draw [weatherIcon] with: partly cloudy at night is the stock moon-and-cloud glyph,
- * the one icon that takes a tint. Every other icon is already in colour ([Color.Unspecified]).
+ * The tint to draw [weatherIcon] with: every icon in the set is drawn in full colour, so this is
+ * always [Color.Unspecified].
  */
+@Suppress("UNUSED_PARAMETER")
 fun weatherIconTint(code: Int, isDay: Boolean, palette: IconPalette = IconPalette.Sky): Color =
-    if (isPartlyCloudyNight(code, isDay)) palette.moon else Color.Unspecified
+    Color.Unspecified
 
 private val cache = HashMap<Triple<IconSpec, Boolean, IconPalette>, ImageVector>()
 
@@ -92,7 +88,6 @@ private val cache = HashMap<Triple<IconSpec, Boolean, IconPalette>, ImageVector>
  * backgrounds; widgets on light backgrounds use [IconPalette.OnLight] so white clouds stay visible.
  */
 fun weatherIcon(code: Int, isDay: Boolean, palette: IconPalette = IconPalette.Sky): ImageVector {
-    if (isPartlyCloudyNight(code, isDay)) return Icons.Rounded.NightsStay
     val spec = iconSpec(code)
     // Day and night only differ where a sun or moon is drawn.
     val day = isDay || !(spec.kind == IconKind.CLEAR || spec.peek)
@@ -156,80 +151,108 @@ data class IconPalette(
     }
 }
 
-// ---------- Layout (24 × 24 viewport) ----------
+// ---------- Layout (24 × 24 viewport, unified ~20 × 20 optical frame) ----------
 
-/** Cloud width for every icon without a sun or moon: a middle ground between a lone cloud and one with rain. */
-private const val CLOUD_W = 20f
-/** Peeking icons share the space with the sun or moon, so their cloud is a little narrower. */
-private const val PEEK_CLOUD_W = 18.4f
+/** Cloud width for precipitation icons without a sun or moon. */
+private const val CLOUD_W = 19.6f
+/** Lone cloud has no precipitation or peeking sun/moon, so it uses the full optical width. */
+private const val LONE_CLOUD_W = 20.4f
+/** Shower icons share the optical frame with a peeking sun or moon, so their cloud is narrower. */
+private const val PEEK_CLOUD_W = 16.6f
 /** Space between the cloud's bottom and whatever falls from it. */
 private const val PRECIP_GAP = 1.4f
 
 private fun buildIcon(spec: IconSpec, day: Boolean, p: IconPalette): ImageVector =
     ImageVector.Builder("Weather_${spec.kind}_${spec.peek}_${spec.count}_${spec.hail}_${spec.freezing}_$day", 24.dp, 24.dp, 24f, 24f).apply {
         if (spec.kind == IconKind.CLEAR) {
-            if (day) sun(12f, 12f, 4.8f, rayFrom = 7f, rayTo = 9.6f, rayWidth = 2f, color = p.sun) else crescent(12f, 12f, 7.6f, color = p.moon)
+            if (day) sun(12f, 12f, 4.6f, rayFrom = 6.7f, rayTo = 9.0f, rayWidth = 1.8f, color = p.sun)
+            else crescent(12.2f, 11.8f, 9.4f, color = p.moon)
             return@apply
         }
 
         if (spec.kind == IconKind.CLOUD && spec.peek) {
-            partlyCloudyDay(p)
+            partlyCloudy(day, p)
             return@apply
         }
 
         val hasPrecip = spec.kind != IconKind.CLOUD
-        val cloudW = if (spec.peek) PEEK_CLOUD_W else CLOUD_W
+        val cloudW = when {
+            spec.peek -> PEEK_CLOUD_W
+            hasPrecip -> CLOUD_W
+            else -> LONE_CLOUD_W
+        }
         val cloudH = cloudW * CLOUD_ASPECT
-        val left = if (spec.peek) 0.6f else (24f - cloudW) / 2
+        val left = if (spec.peek) 2.0f else (24f - cloudW) / 2f
         val top = when {
-            spec.peek -> 4.4f // showers: sun or moon top right, precipitation below
-            hasPrecip -> 2.4f
-            else -> (24f - cloudH) / 2 // lone cloud, centred
+            spec.peek -> 5.4f // showers: sun or moon top right, precipitation below
+            hasPrecip -> 2.2f
+            else -> (24f - cloudH) / 2f // lone cloud, centred
         }
         val bottom = top + cloudH
-        val cx = left + cloudW / 2
+        val cx = left + cloudW / 2f
 
         // Sun or moon goes first so the cloud covers its lower left.
         if (spec.peek) {
-            val (bx, by, r) = Triple(16.6f, 6.6f, 3.3f)
-            if (day) sun(bx, by, r, rayFrom = r + 1.2f, rayTo = r + 2.4f, rayWidth = 1.4f, color = p.sun)
-            // Bite from the upper left so the moon's bulk shows to the right of the cloud.
-            else crescent(bx + 0.4f, by - 0.2f, r + 0.6f, biteX = -0.55f, color = p.moon)
+            if (day) {
+                sun(16.7f, 7.3f, 2.8f, rayFrom = 3.85f, rayTo = 4.65f, rayWidth = 1.3f, color = p.sun)
+            } else {
+                // Bite from the upper left so the moon's bulk shows to the right of the cloud.
+                crescent(17.3f, 6.8f, 4.6f, biteX = -0.55f, color = p.moon)
+            }
         }
 
         cloud(left, top, cloudW, cloudFill(spec, top, bottom, p))
 
-        val precipTop = bottom + PRECIP_GAP
+        val precipTop = bottom + if (spec.peek) 1.1f else PRECIP_GAP
         when (spec.kind) {
             IconKind.FOG -> path(stroke = SolidColor(p.fog), strokeLineWidth = 1.8f, strokeLineCap = StrokeCap.Round) {
-                moveTo(4f, bottom + 2.3f); horizontalLineTo(20f)
+                moveTo(4f, bottom + 2.4f); horizontalLineTo(20f)
                 moveTo(6.5f, bottom + 5.6f); horizontalLineTo(17.5f)
             }
             IconKind.DRIZZLE -> {
                 // Freezing drizzle tucks the drops up to leave room for the ice.
-                drop(cx - 2.6f, precipTop + if (spec.freezing) 1.9f else 2.4f, p.drop)
-                drop(cx + 2.6f, precipTop + if (spec.freezing) 2.7f else 4.6f, p.drop)
+                drop(cx - 2.6f, precipTop + if (spec.freezing) 1.6f else 2.2f, p.drop)
+                drop(cx + 2.6f, precipTop + if (spec.freezing) 2.4f else 4.2f, p.drop)
             }
-            IconKind.RAIN -> rainStreaks(spec.count, cx, precipTop, p.drop, scale = if (spec.freezing) 0.7f else 1f)
-            IconKind.SNOW -> snowflakes(spec.count, cx, precipTop, p.snow)
+            IconKind.RAIN -> {
+                val scale = when {
+                    spec.freezing -> 0.7f
+                    spec.peek -> 0.85f
+                    else -> 1f
+                }
+                rainStreaks(spec.count, cx, precipTop, p.drop, scale = scale, compact = spec.peek)
+            }
+            IconKind.SNOW -> snowflakes(spec.count, cx, precipTop, p.snow, compact = spec.peek)
             IconKind.STORM -> {
                 bolt(cx, bottom - 2.4f, p.bolt)
                 if (spec.hail) {
-                    dot(cx - 4.6f, precipTop + 3.4f, 1f, p.ice)
-                    dot(cx + 4.8f, precipTop + 2f, 1f, p.ice)
+                    dot(cx - 4.6f, precipTop + 3.2f, 1f, p.ice)
+                    dot(cx + 4.8f, precipTop + 1.9f, 1f, p.ice)
                 }
             }
             IconKind.CLOUD, IconKind.CLEAR -> Unit
         }
-        if (spec.freezing) iceLine(cx, 22f, p)
+        if (spec.freezing) iceLine(cx, 21.2f, p)
     }.build()
 
-/** Partly cloudy (day): a smaller white cloud with the sun peeking out behind its top right. */
-private fun ImageVector.Builder.partlyCloudyDay(p: IconPalette) {
-    val r = 3.6f
-    sun(15.6f, 9.9f, r, rayFrom = r + 1.3f, rayTo = r + 2.5f, rayWidth = 1.5f, color = p.sun)
-    val k = 1.05f
-    cloud(left = -1.9f + CLOUD_X0 * k, top = 6.8f + CLOUD_Y0 * k, width = CLOUD_BASE_W * k, fill = Brush.verticalGradient(listOf(p.cloud.first, p.cloud.second), startY = 9f, endY = 21f))
+/** Partly cloudy (day and night): a shared cloud with the sun or crescent moon peeking behind its top right. */
+private fun ImageVector.Builder.partlyCloudy(day: Boolean, p: IconPalette) {
+    val cloudW = 17.4f
+    val cloudH = cloudW * CLOUD_ASPECT
+    val left = 2.0f
+    val top = 9.2f
+    if (day) {
+        val r = 3.2f
+        sun(15.8f, 9.6f, r, rayFrom = r + 1.15f, rayTo = r + 2.25f, rayWidth = 1.4f, color = p.sun)
+    } else {
+        crescent(16.7f, 8.8f, 5.1f, biteX = -0.55f, color = p.moon)
+    }
+    cloud(
+        left = left,
+        top = top,
+        width = cloudW,
+        fill = Brush.verticalGradient(listOf(p.cloud.first, p.cloud.second), startY = top, endY = top + cloudH),
+    )
 }
 
 private fun cloudFill(spec: IconSpec, top: Float, bottom: Float, p: IconPalette): Brush {
@@ -248,11 +271,11 @@ private fun cloudFill(spec: IconSpec, top: Float, bottom: Float, p: IconPalette)
 
 // ---------- Shapes ----------
 
-// The cloud outline at scale 1 spans x 2.8–20.9, y 1.9–13.5.
-private const val CLOUD_X0 = 2.8f
-private const val CLOUD_Y0 = 1.9f
-private const val CLOUD_BASE_W = 18.1f
-private const val CLOUD_ASPECT = 11.6f / CLOUD_BASE_W
+// The cloud outline at scale 1 spans x 3.14–20.53, y 2.06–13.50.
+private const val CLOUD_X0 = 3.14f
+private const val CLOUD_Y0 = 2.06f
+private const val CLOUD_BASE_W = 17.39f
+private const val CLOUD_ASPECT = 11.44f / CLOUD_BASE_W
 
 /** The app's cloud, scaled to [width] with its bounding box's top-left at ([left], [top]). */
 private fun ImageVector.Builder.cloud(left: Float, top: Float, width: Float, fill: Brush) {
@@ -333,14 +356,32 @@ private fun ImageVector.Builder.drop(cx: Float, cy: Float, color: Color) {
  * each starts a little lower on its line (staggered), keeping the spacing even while looking less
  * mechanical.
  */
-private fun ImageVector.Builder.rainStreaks(n: Int, cx: Float, top: Float, color: Color, scale: Float = 1f) {
-    val spacing = if (n >= 4) 3.0f else 3.3f
+private fun ImageVector.Builder.rainStreaks(
+    n: Int,
+    cx: Float,
+    top: Float,
+    color: Color,
+    scale: Float = 1f,
+    compact: Boolean = false,
+) {
+    val spacing = when {
+        compact && n >= 4 -> 2.6f
+        compact -> 2.95f
+        n >= 4 -> 3.0f
+        else -> 3.3f
+    }
     val lengths = listOf(3.2f, 2.6f, 3.4f, 2.7f, 3.1f).map { it * scale }
     val drops = listOf(0f, 1.1f, 0.4f, 1.3f, 0.6f).map { it * scale }
     val slant = 0.38f // leftward run per unit of fall
     // Centre the streaks' midpoints (not their tops) under the cloud.
-    val firstX = cx - spacing * (n - 1) / 2 + 0.6f
-    path(stroke = SolidColor(color), strokeLineWidth = if (n >= 4) 1.45f else 1.65f, strokeLineCap = StrokeCap.Round) {
+    val firstX = cx - spacing * (n - 1) / 2 + 0.55f * scale
+    val strokeW = when {
+        compact && n >= 4 -> 1.35f
+        compact -> 1.5f
+        n >= 4 -> 1.45f
+        else -> 1.65f
+    }
+    path(stroke = SolidColor(color), strokeLineWidth = strokeW, strokeLineCap = StrokeCap.Round) {
         repeat(n) { i ->
             val len = lengths[i]
             val y = top + drops[i]
@@ -362,16 +403,24 @@ private fun ImageVector.Builder.iceLine(cx: Float, y: Float, p: IconPalette) {
 }
 
 /** Small six-armed flakes in two staggered rows. */
-private fun ImageVector.Builder.snowflakes(n: Int, cx: Float, top: Float, color: Color) {
-    val r = 1.6f
+private fun ImageVector.Builder.snowflakes(
+    n: Int,
+    cx: Float,
+    top: Float,
+    color: Color,
+    compact: Boolean = false,
+) {
+    val r = if (compact) 1.3f else 1.5f
     val upper = top + r
-    val lower = top + r + 2.4f
-    val spots = when (n) {
-        2 -> listOf(cx - 2.6f to upper, cx + 2.6f to lower)
-        3 -> listOf(cx - 4.4f to upper, cx to lower, cx + 4.4f to upper)
+    val lower = top + r + if (compact) 1.4f else 2.1f
+    val spots = when {
+        n == 2 && compact -> listOf(cx - 2.3f to upper, cx + 2.3f to lower)
+        n == 2 -> listOf(cx - 2.6f to upper, cx + 2.6f to lower)
+        n == 3 && compact -> listOf(cx - 3.8f to upper, cx to lower, cx + 3.8f to upper)
+        n == 3 -> listOf(cx - 4.4f to upper, cx to lower, cx + 4.4f to upper)
         else -> listOf(cx - 5.4f to upper, cx - 1.8f to lower, cx + 1.8f to upper, cx + 5.4f to lower)
     }
-    path(stroke = SolidColor(color), strokeLineWidth = 1.1f, strokeLineCap = StrokeCap.Round) {
+    path(stroke = SolidColor(color), strokeLineWidth = if (compact) 1.0f else 1.1f, strokeLineCap = StrokeCap.Round) {
         spots.forEach { (x, y) ->
             for (a in listOf(90, 30, -30)) {
                 val rad = Math.toRadians(a.toDouble())
@@ -386,7 +435,7 @@ private fun ImageVector.Builder.snowflakes(n: Int, cx: Float, top: Float, color:
 
 /** A lightning bolt hanging from the cloud's base, starting at [y0]. */
 private fun ImageVector.Builder.bolt(cx: Float, y0: Float, color: Color) = path(fill = SolidColor(color)) {
-    val k = 1.2f
+    val k = 1.12f
     moveTo(cx + 0.8f * k, y0)
     lineTo(cx - 2.4f * k, y0 + 4.6f * k)
     lineTo(cx - 0.2f * k, y0 + 4.6f * k)
