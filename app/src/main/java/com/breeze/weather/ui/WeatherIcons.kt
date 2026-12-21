@@ -1,5 +1,7 @@
 package com.breeze.weather.ui
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.NightsStay
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -9,6 +11,8 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.VectorPath
+import androidx.compose.ui.graphics.vector.group
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 import kotlin.math.cos
@@ -239,18 +243,43 @@ private fun buildIcon(spec: IconSpec, day: Boolean, p: IconPalette): ImageVector
         if (spec.freezing) iceLine(cx, 21.2f, p)
     }.build()
 
-/** Partly cloudy (day and night): a shared cloud with the sun or crescent moon peeking behind its top right. */
+/**
+ * Partly cloudy: during the day, the shared cloud with the sun peeking behind its top right;
+ * at night, the stock moon-and-cloud shape centred and scaled to match the rest of the set.
+ */
 private fun ImageVector.Builder.partlyCloudy(day: Boolean, p: IconPalette) {
+    if (!day) {
+        // NightsStay's bounds are x=[1.0..19.8], y=[2.0..21.9] (center ~10.4, 11.95).
+        // Centre it at (12, 12) and scale slightly to match the optical size of Clear Night / Cloudy.
+        val cx = 10.4f
+        val cy = 11.95f
+        val scale = 0.94f
+        group(
+            pivotX = cx,
+            pivotY = cy,
+            translationX = 12f - cx,
+            translationY = 12f - cy,
+            scaleX = scale,
+            scaleY = scale,
+        ) {
+            Icons.Rounded.NightsStay.root.forEach { node ->
+                if (node is VectorPath) {
+                    addPath(
+                        pathData = node.pathData,
+                        pathFillType = node.pathFillType,
+                        fill = SolidColor(p.moon),
+                    )
+                }
+            }
+        }
+        return
+    }
     val cloudW = 17.4f
     val cloudH = cloudW * CLOUD_ASPECT
-    val left = if (day) 2.0f else 2.25f
+    val left = 2.0f
     val top = 9.2f
-    if (day) {
-        val r = 3.2f
-        sun(15.8f, 9.6f, r, rayFrom = r + 1.15f, rayTo = r + 2.25f, rayWidth = 1.4f, color = p.sun)
-    } else {
-        crescent(16.75f, 8.1f, 5.0f, biteX = -0.58f, color = p.moon)
-    }
+    val r = 3.2f
+    sun(15.8f, 9.6f, r, rayFrom = r + 1.15f, rayTo = r + 2.25f, rayWidth = 1.4f, color = p.sun)
     cloud(
         left = left,
         top = top,
