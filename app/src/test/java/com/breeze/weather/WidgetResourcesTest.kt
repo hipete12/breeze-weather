@@ -80,6 +80,7 @@ class WidgetResourcesTest {
             WidgetKind.NOW to "now", WidgetKind.CONDITIONS to "conditions", WidgetKind.HOURLY to "hourly",
             WidgetKind.DAILY to "daily", WidgetKind.DETAILS to "details", WidgetKind.FORECAST to "forecast",
             WidgetKind.HOURLY_STRIP to "hourly_strip", WidgetKind.DAILY_STRIP to "daily_strip", WidgetKind.MINI to "mini",
+            WidgetKind.CLOCK to "clock",
         )
         assertEquals(WidgetKind.entries.toSet(), names.keys)
         for ((kind, name) in names) {
@@ -100,7 +101,7 @@ class WidgetResourcesTest {
 
     @Test fun manifestDeclaresEveryProvider() {
         val manifest = File("src/main/AndroidManifest.xml").readText()
-        listOf("Now", "Conditions", "Hourly", "Daily", "Details", "Forecast", "HourlyStrip", "DailyStrip", "Mini").forEach {
+        listOf("Now", "Conditions", "Hourly", "Daily", "Details", "Forecast", "HourlyStrip", "DailyStrip", "Mini", "Clock").forEach {
             assertTrue("$it provider", ".widget.${it}WidgetProvider" in manifest)
         }
         assertTrue("android.appwidget.action.APPWIDGET_CONFIGURE" in manifest)

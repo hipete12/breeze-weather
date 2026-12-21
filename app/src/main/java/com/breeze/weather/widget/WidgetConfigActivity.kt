@@ -288,6 +288,10 @@ class WidgetConfigViewModel(app: Application) : AndroidViewModel(app) {
     /** Loads the forecast to preview: cached, else fetched, else a made-up sample. */
     private fun loadPreviewData() {
         loadJob?.cancel()
+        if (!_state.value.kind.needsWeather) {
+            _state.update { it.copy(data = WidgetData(null, null, DataState.READY), sample = false) }
+            return
+        }
         loadJob = viewModelScope.launch {
             val config = _state.value.config
             val place = config.place ?: places.lastCurrentPlace?.takeIf { locator.access() != LocationAccess.NONE }
@@ -384,13 +388,13 @@ private fun WidgetConfigScreen(
         ) {
             Column {
                 LazyColumn(Modifier.weight(1f), contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 12.dp)) {
-                    item { LocationSection(state, onChange) }
-                    item { StyleSection(state.config, onChange) }
+                    if (state.kind.needsWeather) item { LocationSection(state, onChange) }
+                    item { StyleSection(state.kind, state.config, onChange) }
                     item { ContentSection(state.kind, state.config, onChange) }
-                    if (WidgetSection.DETAILS in state.config.sections || state.kind == WidgetKind.CONDITIONS) {
+                    if (state.kind.needsWeather && (WidgetSection.DETAILS in state.config.sections || state.kind == WidgetKind.CONDITIONS)) {
                         item { MetricsSection(state.kind, state.config, onChange) }
                     }
-                    item { TapSection(state.config, onChange) }
+                    item { TapSection(state.kind, state.config, onChange) }
                 }
                 Row(
                     Modifier
@@ -519,7 +523,7 @@ private fun PlaceRow(title: String, subtitle: String, current: Boolean, selected
 }
 
 @Composable
-private fun StyleSection(config: WidgetConfig, onChange: ((WidgetConfig) -> WidgetConfig) -> Unit) {
+private fun StyleSection(kind: WidgetKind, config: WidgetConfig, onChange: ((WidgetConfig) -> WidgetConfig) -> Unit) {
     SectionTitle("Style")
     Row(
         Modifier
@@ -528,7 +532,7 @@ private fun StyleSection(config: WidgetConfig, onChange: ((WidgetConfig) -> Widg
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         WidgetTheme.entries.forEach { theme ->
-            ThemeSwatch(theme, selected = config.theme == theme) { onChange { it.copy(theme = theme) } }
+            ThemeSwatch(theme, sample = if (kind.isClock) "10:42" else "21°", selected = config.theme == theme) { onChange { it.copy(theme = theme) } }
         }
     }
     Spacer(Modifier.height(12.dp))
@@ -547,7 +551,7 @@ private fun StyleSection(config: WidgetConfig, onChange: ((WidgetConfig) -> Widg
 }
 
 @Composable
-private fun ThemeSwatch(theme: WidgetTheme, selected: Boolean, onClick: () -> Unit) {
+private fun ThemeSwatch(theme: WidgetTheme, sample: String, selected: Boolean, onClick: () -> Unit) {
     val dynamic = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val (label, background, textColor) = when (theme) {
         WidgetTheme.SKY -> Triple("Sky", Brush.verticalGradient(Condition.PARTLY_CLOUDY.gradient(true)), Color.White)
@@ -583,7 +587,7 @@ private fun ThemeSwatch(theme: WidgetTheme, selected: Boolean, onClick: () -> Un
                 // Half light, half dark: no single text colour reads on both.
                 Icon(Icons.Rounded.Contrast, contentDescription = null, tint = Color(0xFF8A93A6), modifier = Modifier.size(22.dp))
             } else {
-                Text("21°", color = textColor, fontSize = 18.sp, fontWeight = FontWeight.Light)
+                Text(sample, color = textColor, fontSize = if (sample.length > 3) 14.sp else 18.sp, fontWeight = FontWeight.Light)
             }
         }
         Spacer(Modifier.height(4.dp))
@@ -594,6 +598,16 @@ private fun ThemeSwatch(theme: WidgetTheme, selected: Boolean, onClick: () -> Un
 @Composable
 private fun ContentSection(kind: WidgetKind, config: WidgetConfig, onChange: ((WidgetConfig) -> WidgetConfig) -> Unit) {
     SectionTitle("Show")
+    if (kind.isClock) {
+        SwitchRow("Week progress bar", config.showWeekDots) { on -> onChange { it.copy(showWeekDots = on) } }
+        Text(
+            "Seven dots across the top highlight today's place in the week.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp),
+        )
+        return
+    }
     if (kind.isStrip) {
         StripContent(kind, config, onChange)
         return
@@ -701,9 +715,11 @@ private fun MetricsSection(kind: WidgetKind, config: WidgetConfig, onChange: ((W
 }
 
 @Composable
-private fun TapSection(config: WidgetConfig, onChange: ((WidgetConfig) -> WidgetConfig) -> Unit) {
+private fun TapSection(kind: WidgetKind, config: WidgetConfig, onChange: ((WidgetConfig) -> WidgetConfig) -> Unit) {
     SectionTitle("When tapped")
-    Segmented(TapAction.entries, config.tapAction, { it.label }) { action -> onChange { it.copy(tapAction = action) } }
+    val options = if (kind.needsWeather) TapAction.entries else listOf(TapAction.OPEN_APP, TapAction.SETTINGS)
+    val selected = if (config.tapAction in options) config.tapAction else TapAction.OPEN_APP
+    Segmented(options, selected, { it.label }) { action -> onChange { it.copy(tapAction = action) } }
     Spacer(Modifier.height(16.dp))
 }
 
