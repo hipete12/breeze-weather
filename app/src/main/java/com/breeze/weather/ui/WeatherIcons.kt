@@ -182,7 +182,11 @@ private fun buildIcon(spec: IconSpec, day: Boolean, p: IconPalette): ImageVector
             else -> LONE_CLOUD_W
         }
         val cloudH = cloudW * CLOUD_ASPECT
-        val left = if (spec.peek) 2.0f else (24f - cloudW) / 2f
+        val left = when {
+            spec.peek && !day -> 2.25f
+            spec.peek -> 2.0f
+            else -> (24f - cloudW) / 2f
+        }
         val top = when {
             spec.peek -> 5.4f // showers: sun or moon top right, precipitation below
             hasPrecip -> 2.2f
@@ -197,7 +201,7 @@ private fun buildIcon(spec: IconSpec, day: Boolean, p: IconPalette): ImageVector
                 sun(16.7f, 7.3f, 2.8f, rayFrom = 3.85f, rayTo = 4.65f, rayWidth = 1.3f, color = p.sun)
             } else {
                 // Bite from the upper left so the moon's bulk shows to the right of the cloud.
-                crescent(17.1f, 6.5f, 4.5f, biteX = -0.58f, color = p.moon)
+                crescent(17.35f, 6.5f, 4.5f, biteX = -0.58f, color = p.moon)
             }
         }
 
@@ -239,13 +243,13 @@ private fun buildIcon(spec: IconSpec, day: Boolean, p: IconPalette): ImageVector
 private fun ImageVector.Builder.partlyCloudy(day: Boolean, p: IconPalette) {
     val cloudW = 17.4f
     val cloudH = cloudW * CLOUD_ASPECT
-    val left = 2.0f
+    val left = if (day) 2.0f else 2.25f
     val top = 9.2f
     if (day) {
         val r = 3.2f
         sun(15.8f, 9.6f, r, rayFrom = r + 1.15f, rayTo = r + 2.25f, rayWidth = 1.4f, color = p.sun)
     } else {
-        crescent(16.5f, 8.1f, 5.0f, biteX = -0.58f, color = p.moon)
+        crescent(16.75f, 8.1f, 5.0f, biteX = -0.58f, color = p.moon)
     }
     cloud(
         left = left,
