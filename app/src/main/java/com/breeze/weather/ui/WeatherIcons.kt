@@ -224,8 +224,8 @@ private fun buildIcon(spec: IconSpec, day: Boolean, p: IconPalette): ImageVector
             }
             IconKind.RAIN -> {
                 val scale = when {
-                    spec.freezing -> 0.62f
-                    spec.peek -> 0.82f
+                    spec.freezing -> 0.68f
+                    spec.peek -> 0.85f
                     else -> 1f
                 }
                 rainStreaks(spec.count, cx, precipTop, p.drop, scale = scale, compact = spec.peek)
@@ -402,9 +402,9 @@ private fun ImageVector.Builder.rainStreaks(
         n >= 4 -> 3.0f
         else -> 3.3f
     }
-    val len = 3.9f * scale
+    val len = 3.2f * scale
     val slant = 0.38f // leftward run per unit of fall
-    val y = top + if (scale < 0.75f) 0.15f else 0.35f
+    val y = top + if (scale < 0.75f) 0.25f else 0.45f
     // Centre the streaks' midpoints (not their tops) under the cloud.
     val firstX = cx - spacing * (n - 1) / 2f + (len * slant) / 2f
     val strokeW = when {
