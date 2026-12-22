@@ -18,4 +18,6 @@
     <string name="widget_daily_strip_description">Temperature, high and low, and the next days in one row</string>
     <string name="widget_mini">Mini</string>
     <string name="widget_mini_description">Temperature with today\'s high and low, in a single cell</string>
+    <string name="widget_clock">Clock</string>
+    <string name="widget_clock_description">Time, date and day of the week at a glance</string>
 </resources>

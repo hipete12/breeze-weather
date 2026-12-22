@@ -118,7 +118,7 @@ fun WidgetsScreen(state: UiState, onBack: () -> Unit) {
                     val config = store.configOrDefault(id, kind)
                     PlacedRow(
                         title = kind.title,
-                        subtitle = listOf(config.place?.name ?: "My location", themeLabel(config.theme)).joinToString(" · "),
+                        subtitle = if (kind.needsWeather) listOf(config.place?.name ?: "My location", themeLabel(config.theme)).joinToString(" · ") else themeLabel(config.theme),
                         onCustomize = { context.startActivity(WidgetConfigActivity.editIntent(context, id)) },
                     )
                 }

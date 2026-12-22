@@ -80,6 +80,7 @@ class ForecastWidgetProvider : BreezeWidgetProvider(WidgetKind.FORECAST)
 class HourlyStripWidgetProvider : BreezeWidgetProvider(WidgetKind.HOURLY_STRIP)
 class DailyStripWidgetProvider : BreezeWidgetProvider(WidgetKind.DAILY_STRIP)
 class MiniWidgetProvider : BreezeWidgetProvider(WidgetKind.MINI)
+class ClockWidgetProvider : BreezeWidgetProvider(WidgetKind.CLOCK)
 
 object WidgetProviders {
     fun providerClass(kind: WidgetKind): Class<out BreezeWidgetProvider> = when (kind) {
@@ -92,16 +93,17 @@ object WidgetProviders {
         WidgetKind.HOURLY_STRIP -> HourlyStripWidgetProvider::class.java
         WidgetKind.DAILY_STRIP -> DailyStripWidgetProvider::class.java
         WidgetKind.MINI -> MiniWidgetProvider::class.java
+        WidgetKind.CLOCK -> ClockWidgetProvider::class.java
     }
 
     fun kindOf(className: String?): WidgetKind? = WidgetKind.entries.firstOrNull { providerClass(it).name == className }
 }
 
-/** Redraws every widget when the clock, time zone, 12/24-hour setting or language changes. */
+/** Redraws every widget when the clock, date, time zone, 12/24-hour setting or language changes. */
 class WidgetSystemReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_LOCALE_CHANGED -> {
+            Intent.ACTION_TIME_CHANGED, Intent.ACTION_DATE_CHANGED, Intent.ACTION_TIMEZONE_CHANGED, Intent.ACTION_LOCALE_CHANGED -> {
                 val pending = goAsync()
                 CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
                     try {

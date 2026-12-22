@@ -139,5 +139,6 @@ class WidgetLabActivity : ComponentActivity() {
         WidgetKind.FORECAST -> listOf(350f to 260f, 350f to 350f, 380f to 460f)
         WidgetKind.HOURLY_STRIP, WidgetKind.DAILY_STRIP -> listOf(350f to 80f, 380f to 95f, 320f to 64f, 260f to 80f, 170f to 80f, 350f to 170f)
         WidgetKind.MINI -> listOf(80f to 90f, 70f to 70f, 170f to 80f, 170f to 170f)
+        WidgetKind.CLOCK -> listOf(110f to 110f, 145f to 150f, 170f to 170f, 260f to 80f, 350f to 90f, 260f to 170f)
     }
 }

@@ -91,6 +91,54 @@ class WidgetBitmaps(private val density: Float) {
         }
     }
 
+    /**
+     * Seven-day week progress indicator: six circular dots with today drawn as an elongated pill.
+     * [dayIndex] is 0..6 relative to the locale's first day of the week.
+     */
+    fun weekDots(
+        dayIndex: Int,
+        dotDp: Float,
+        activeColor: Color,
+        pastColor: Color,
+        futureColor: Color,
+    ): Bitmap {
+        val active = dayIndex.coerceIn(0, 6)
+        val dot = max(2, px(dotDp)).toFloat()
+        val pillW = (dot * 2.4f).roundToInt().toFloat()
+        val gap = max(2, (dot * 0.75f).roundToInt()).toFloat()
+        val totalW = (6 * dot + pillW + 6 * gap).roundToInt().coerceAtMost(MAX_BAR_PX)
+        val totalH = dot.roundToInt()
+        val key = listOf("weekDots", active, totalW, totalH, activeColor, pastColor, futureColor)
+        return cache.getOrPut(key) {
+            draw(totalW, totalH) {
+                val r = CornerRadius(dot / 2f)
+                var x = 0f
+                for (i in 0 until 7) {
+                    val w = if (i == active) pillW else dot
+                    val color = when {
+                        i == active -> activeColor
+                        i < active -> pastColor
+                        else -> futureColor
+                    }
+                    drawRoundRect(color, topLeft = Offset(x, 0f), size = Size(w, dot), cornerRadius = r)
+                    x += w + gap
+                }
+            }
+        }
+    }
+
+    /** A thin rounded vertical accent bar separating the clock from the calendar date block. */
+    fun accentRule(widthDp: Float, heightDp: Float, color: Color): Bitmap {
+        val w = max(2, px(widthDp))
+        val h = max(4, px(heightDp)).coerceAtMost(MAX_ICON_PX)
+        val key = listOf("rule", w, h, color)
+        return cache.getOrPut(key) {
+            draw(w, h) {
+                drawRoundRect(color, cornerRadius = CornerRadius(w / 2f))
+            }
+        }
+    }
+
     private fun vector(icon: ImageVector, sizePx: Int, tint: Color?, rotation: Float = 0f): Bitmap = draw(sizePx, sizePx) {
         val filter = tint?.let { ColorFilter.tint(it) }
         withTransform({

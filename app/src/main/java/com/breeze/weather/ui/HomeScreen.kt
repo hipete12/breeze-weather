@@ -366,12 +366,13 @@ private fun TemperatureBar(
     }
 }
 
-/** Height for an hour's icon (and chance of rain, when there is one) in the 24-hour strip. */
-private val HOUR_SLOT = 38.dp
+/** Size of weather icons in the 24-hour strip, matching the 10-day forecast rows. */
+private val HOUR_ICON_SIZE = 28.dp
 
 @Composable
 private fun HourlyStrip(weather: Weather, use24h: Boolean) {
     val hours = weather.hourly
+    val showRainRow = hours.any { it.precipitationChance > 0 }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         // Exactly six hours fit the card width on any screen; the rest scroll.
         val itemWidth = maxWidth / 6
@@ -385,27 +386,20 @@ private fun HourlyStrip(weather: Weather, use24h: Boolean) {
                         fontWeight = if (i == 0) FontWeight.SemiBold else FontWeight.Normal,
                         maxLines = 1,
                     )
-                    Spacer(Modifier.height(4.dp))
-                    // A fixed slot, so temperatures line up: a large icon, or a smaller one with the
-                    // chance of rain under it.
+                    Spacer(Modifier.height(6.dp))
+                    // Keep every hour's icon the same size and baseline; reserve the rain-chance
+                    // line whenever any hour in the strip has rain so temperatures stay aligned.
                     val rain = hour.precipitationChance > 0
-                    Column(
-                        Modifier.height(HOUR_SLOT),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
-                    ) {
-                        val iconSize = if (rain) 26.dp else 34.dp
-                        // "Now" shows the current reading (temperature below too), not the hour's forecast.
-                        if (i == 0) WeatherIcon(weather.current.weatherCode, weather.current.isDay, Modifier.size(iconSize))
-                        else WeatherIcon(hour.weatherCode, hour.isDay, Modifier.size(iconSize))
-                        if (rain) {
-                            Text(
-                                "${hour.precipitationChance}%",
-                                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 12.sp),
-                                color = RainBlue,
-                                maxLines = 1,
-                            )
-                        }
+                    // "Now" shows the current reading (temperature below too), not the hour's forecast.
+                    if (i == 0) WeatherIcon(weather.current.weatherCode, weather.current.isDay, Modifier.size(HOUR_ICON_SIZE))
+                    else WeatherIcon(hour.weatherCode, hour.isDay, Modifier.size(HOUR_ICON_SIZE))
+                    if (showRainRow) {
+                        Text(
+                            if (rain) "${hour.precipitationChance}%" else "",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, lineHeight = 12.sp),
+                            color = RainBlue,
+                            maxLines = 1,
+                        )
                     }
                     Spacer(Modifier.height(4.dp))
                     Text(

@@ -96,9 +96,22 @@ class WidgetConfigTest {
         }
     }
 
+    @Test fun clockKindNeedsNoWeatherAndShowsWeekDotsByDefault() {
+        assertTrue(WidgetKind.CLOCK.isClock)
+        assertFalse(WidgetKind.CLOCK.needsWeather)
+        assertFalse(WidgetKind.CLOCK.hasSections)
+        assertFalse(WidgetKind.CLOCK.isStrip)
+        val config = WidgetKind.CLOCK.defaultConfig()
+        assertEquals(WidgetTheme.DARK, config.theme)
+        assertTrue(config.showWeekDots)
+        assertFalse(config.showPlace)
+        assertFalse(config.showCondition)
+        assertFalse(config.showHighLow)
+    }
+
     @Test fun kindNamesRoundTrip() {
         WidgetKind.entries.forEach { assertEquals(it, WidgetKind.fromName(it.name)) }
-        assertNull(WidgetKind.fromName("CLOCK"))
+        assertNull(WidgetKind.fromName("UNKNOWN"))
         assertNull(WidgetKind.fromName(null))
     }
 }
