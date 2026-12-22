@@ -440,17 +440,34 @@ private fun ImageVector.Builder.snowflakes(
     color: Color,
     compact: Boolean = false,
 ) {
-    val r = if (compact) 1.3f else 1.5f
+    val heavy = n >= 4 && !compact
+    val r = when {
+        heavy -> 1.12f
+        compact -> 1.3f
+        else -> 1.5f
+    }
     val upper = top + r
-    val lower = top + r + if (compact) 1.4f else 2.1f
+    val lower = top + r + when {
+        heavy -> 2.9f
+        compact -> 1.4f
+        else -> 2.1f
+    }
     val spots = when {
         n == 2 && compact -> listOf(cx - 2.3f to upper, cx + 2.3f to lower)
         n == 2 -> listOf(cx - 2.6f to upper, cx + 2.6f to lower)
         n == 3 && compact -> listOf(cx - 3.8f to upper, cx to lower, cx + 3.8f to upper)
         n == 3 -> listOf(cx - 4.4f to upper, cx to lower, cx + 4.4f to upper)
-        else -> listOf(cx - 5.4f to upper, cx - 1.8f to lower, cx + 1.8f to upper, cx + 5.4f to lower)
+        else -> listOf(
+            cx - 5.2f to upper, cx - 1.2f to upper, cx + 2.8f to upper,
+            cx - 2.8f to lower, cx + 1.2f to lower, cx + 5.2f to lower,
+        )
     }
-    path(stroke = SolidColor(color), strokeLineWidth = if (compact) 1.0f else 1.1f, strokeLineCap = StrokeCap.Round) {
+    val strokeW = when {
+        heavy -> 0.85f
+        compact -> 1.0f
+        else -> 1.1f
+    }
+    path(stroke = SolidColor(color), strokeLineWidth = strokeW, strokeLineCap = StrokeCap.Round) {
         spots.forEach { (x, y) ->
             for (a in listOf(90, 30, -30)) {
                 val rad = Math.toRadians(a.toDouble())
